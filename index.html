@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#09111e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/icon-48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png" />
+  <title>محاكي LARP للمخططات الانسيابية — الأستاذة مصباح زينب | ثانوية الرياضيات الصادق حماني</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Modern IDE Top Bar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-badge" aria-hidden="true">LARP</div>
+        <div class="brand-text">
+          <h1 data-i18n="appTitle">محاكي المخططات الانسيابية LARP</h1>
+          <span class="brand-sub" data-i18n="appSubtitle">الأستاذة مصباح زينب — ثانوية الرياضيات الصادق حماني</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="btn-group ide-exec-group" role="group" aria-label="Simulation controls">
+          <button id="btn-run" class="btn btn-success" title="F5">
+            <span class="icon">▶</span>
+            <span data-i18n="btnRun">تشغيل</span>
+          </button>
+          <button id="btn-step" class="btn btn-primary" title="F10">
+            <span class="icon">⏭</span>
+            <span data-i18n="btnStep">خطوة بخطوة</span>
+          </button>
+          <button id="btn-stop" class="btn btn-danger" disabled>
+            <span class="icon">⏹</span>
+            <span data-i18n="btnStop">إيقاف</span>
+          </button>
+        </div>
+
+        <div class="btn-group">
+          <button id="btn-undo" class="btn btn-ghost" data-i18n-title="btnUndo" title="تراجع">↶</button>
+          <button id="btn-redo" class="btn btn-ghost" data-i18n-title="btnRedo" title="إعادة">↷</button>
+          <button id="btn-clear" class="btn btn-ghost" data-i18n="btnClear">مخطط جديد</button>
+        </div>
+
+        <div class="btn-group mode-switch-group">
+          <button id="btn-student-mode" class="btn btn-student active">
+            <span class="icon">🎓</span>
+            <span data-i18n="btnStudentMode">وضع التلميذ</span>
+          </button>
+          <button id="btn-teacher-mode" class="btn btn-teacher">
+            <span class="icon">👩‍🏫</span>
+            <span data-i18n="btnTeacherMode">وضع الأستاذة</span>
+          </button>
+        </div>
+
+        <div class="btn-group">
+          <button id="btn-export-png" class="btn btn-outline" data-i18n="btnExportPng">حفظ صورة PNG</button>
+          <button id="btn-export-json" class="btn btn-outline" data-i18n="btnSaveAs">حفظ في...</button>
+          <label class="btn btn-outline file-btn">
+            <span data-i18n="btnLoad">فتح</span>
+            <input id="input-import-json" type="file" accept=".json" hidden />
+          </label>
+          <button id="btn-install-app" class="btn btn-primary hidden" data-i18n="btnInstallApp">تثبيت التطبيق</button>
+        </div>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-set-lang="ar">عربي</button>
+          <button type="button" class="lang-btn" data-set-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Student Countdown & Attempt Counter Banner -->
+    <div id="exercise-banner" class="exercise-banner hidden">
+      <div class="exercise-banner-info">
+        <span class="exercise-tag" data-i18n="timerBannerLabel">الوقت المتبقي:</span>
+        <div id="timer-pill" class="timer-pill">
+          <span>⏱</span>
+          <span id="timer-display" dir="ltr">00:00</span>
+        </div>
+        <div id="attempt-pill" class="attempt-pill">
+          <span data-i18n="attemptCounterLabel">رقم المحاولة:</span>
+          <strong id="attempt-count-display" dir="ltr">1</strong>
+        </div>
+        <span id="banner-lock-msg" class="banner-lock-msg hidden"></span>
+      </div>
+      <div class="exercise-banner-timer">
+        <button id="btn-retry-attempt" class="btn btn-sm btn-warning hidden" data-i18n="btnRetryAttempt">الإعادة من جديد</button>
+        <button id="btn-finish-attempt" class="btn btn-sm btn-success" data-i18n="btnFinishAttempt">إنهاء المحاولة</button>
+      </div>
+    </div>
+
+    <!-- Main 3-Column IDE Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar: Pure Visual LARP Shapes (No shape name clutter) -->
+      <aside class="sidebar-left">
+        <section class="panel-section">
+          <h2 class="panel-title" data-i18n="paletteTitle">الأشكال</h2>
+          <p class="panel-hint" data-i18n="paletteHint">اسحب الشكل إلى (+) أو انقر على (+) للإضافة</p>
+
+          <!-- Basic Shapes as Clean Visual Tiles -->
+          <div class="models-grid models-grid-basic" id="palette-basic">
+            <button class="model-tile palette-item" draggable="true" data-block-type="input" data-i18n-title="blkInputTitle" title="LIRE">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <line x1="32" y1="2" x2="32" y2="10" stroke="#475569" stroke-width="1.6"/>
+                <polygon points="16,10 54,10 48,36 10,36" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="32" y="25" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0369a1" class="svg-kw-read">LIRE</text>
+                <line x1="32" y1="36" x2="32" y2="44" stroke="#475569" stroke-width="1.6"/>
+              </svg>
+            </button>
+
+            <button class="model-tile palette-item" draggable="true" data-block-type="output" data-i18n-title="blkOutputTitle" title="ÉCRIRE">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <line x1="32" y1="2" x2="32" y2="10" stroke="#475569" stroke-width="1.6"/>
+                <polygon points="16,10 54,10 48,36 10,36" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="32" y="25" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0369a1" class="svg-kw-write">ÉCRIRE</text>
+                <line x1="32" y1="36" x2="32" y2="44" stroke="#475569" stroke-width="1.6"/>
+              </svg>
+            </button>
+
+            <button class="model-tile palette-item" draggable="true" data-block-type="assign" data-i18n-title="blkAssignTitle" title="Traitement">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <line x1="32" y1="2" x2="32" y2="10" stroke="#475569" stroke-width="1.6"/>
+                <rect x="11" y="10" width="42" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+                <line x1="32" y1="36" x2="32" y2="44" stroke="#475569" stroke-width="1.6"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Condition (Diamond) Visual Models Grid (no text title) -->
+          <div class="models-group">
+            <div id="palette-if-grid" class="models-grid"></div>
+          </div>
+
+          <!-- Loop (Hexagon) Visual Models Grid (no text title) -->
+          <div class="models-group">
+            <div id="palette-loop-grid" class="models-grid"></div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center: Interactive SVG Flowchart Canvas -->
+      <section class="canvas-area">
+        <div class="canvas-toolbar">
+          <div class="zoom-controls">
+            <button id="btn-zoom-out" class="btn btn-xs" title="Zoom out">−</button>
+            <span id="zoom-label">100%</span>
+            <button id="btn-zoom-in" class="btn btn-xs" title="Zoom in">+</button>
+            <button id="btn-zoom-reset" class="btn btn-xs" data-i18n="btnFit">ملاءمة</button>
+          </div>
+        </div>
+
+        <div id="canvas-viewport" class="canvas-viewport">
+          <svg id="flowchart-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+              </marker>
+              <marker id="arrow-head-yes" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80" />
+              </marker>
+              <marker id="arrow-head-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171" />
+              </marker>
+              <marker id="arrow-head-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f472b6" />
+              </marker>
+              <filter id="node-shadow" x="-15%" y="-15%" width="130%" height="140%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.08" />
+              </filter>
+              <filter id="active-glow" x="-25%" y="-25%" width="150%" height="150%">
+                <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#f59e0b" flood-opacity="0.85" />
+              </filter>
+            </defs>
+            <g id="svg-scene"></g>
+          </svg>
+        </div>
+
+        <!-- Quick insert popover shown when clicking a (+) slot (clean icons only) -->
+        <div id="insert-popover" class="insert-popover hidden" role="menu">
+          <div class="popover-header">
+            <span data-i18n="insertPrompt">اختر شكلاً</span>
+            <button id="btn-close-popover" class="btn-close-x">×</button>
+          </div>
+          <div class="models-grid models-grid-basic popover-basic-grid">
+            <button data-insert-type="input" class="model-tile" data-i18n-title="blkInputTitle" title="LIRE">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <polygon points="16,10 54,10 48,36 10,36" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="32" y="25" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0369a1" class="svg-kw-read">LIRE</text>
+              </svg>
+            </button>
+            <button data-insert-type="output" class="model-tile" data-i18n-title="blkOutputTitle" title="ÉCRIRE">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <polygon points="16,10 54,10 48,36 10,36" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/>
+                <text x="32" y="25" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0369a1" class="svg-kw-write">ÉCRIRE</text>
+              </svg>
+            </button>
+            <button data-insert-type="assign" class="model-tile" data-i18n-title="blkAssignTitle" title="Traitement">
+              <svg viewBox="0 0 64 46" aria-hidden="true">
+                <rect x="11" y="10" width="42" height="26" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+              </svg>
+            </button>
+          </div>
+          <div id="popover-if-grid" class="models-grid models-grid-compact"></div>
+          <div id="popover-loop-grid" class="models-grid models-grid-compact" style="margin-top:6px;"></div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Properties + Execution Console (with Step Explainer) + Variables + Pseudocode -->
+      <aside class="sidebar-right">
+        <!-- Selected Block Editor -->
+        <section id="inspector-panel" class="panel-section inspector-panel">
+          <div class="panel-header-row">
+            <h2 class="panel-title" data-i18n="inspectorTitle">تحرير الشكل</h2>
+            <span id="inspector-badge" class="badge-muted">—</span>
+          </div>
+          <div id="inspector-empty" class="inspector-empty" data-i18n="inspectorEmpty">
+            انقر على أي شكل للتعديل، أو اضغط بالزر الأيمن لخيارات إضافية.
+          </div>
+          <form id="inspector-form" class="inspector-form hidden">
+            <div id="single-expr-group" class="field-group">
+              <label id="inspector-field-label" for="inspector-input"></label>
+              <input id="inspector-input" type="text" autocomplete="off" dir="ltr" />
+            </div>
+
+            <!-- Dedicated 4-field editor for LARP Boucle POUR -->
+            <div id="for-fields-group" class="for-fields-group hidden">
+              <div class="options-row-2">
+                <div class="field-group">
+                  <label for="for-var-input" data-i18n="lblForVar">المتغير (Variable) :</label>
+                  <input id="for-var-input" type="text" autocomplete="off" dir="ltr" placeholder="i" />
+                </div>
+                <div class="field-group">
+                  <label for="for-step-input" data-i18n="lblForStep">الخطوة / الزيادة (Incrément) :</label>
+                  <input id="for-step-input" type="text" autocomplete="off" dir="ltr" placeholder="1" />
+                </div>
+              </div>
+              <div class="options-row-2">
+                <div class="field-group">
+                  <label for="for-init-input" data-i18n="lblForInit">القيمة الابتدائية (Valeur initiale) :</label>
+                  <input id="for-init-input" type="text" autocomplete="off" dir="ltr" placeholder="1" />
+                </div>
+                <div class="field-group">
+                  <label for="for-end-input" data-i18n="lblForEnd">القيمة النهائية (Valeur finale) :</label>
+                  <input id="for-end-input" type="text" autocomplete="off" dir="ltr" placeholder="N" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Visual Shape Switcher for Diamond ('if') -->
+            <div id="if-options-group" class="shape-options-group hidden">
+              <label data-i18n="lblPickIfShape">اختر اتجاه التفرّع:</label>
+              <div id="inspector-if-grid" class="models-grid models-grid-compact"></div>
+            </div>
+
+            <!-- Visual Shape Switcher for Loop ('while') -->
+            <div id="loop-options-group" class="shape-options-group hidden">
+              <label data-i18n="lblPickLoopShape">اختر نموذج التكرار:</label>
+              <div id="inspector-loop-grid" class="models-grid models-grid-compact"></div>
+            </div>
+
+            <div id="quick-symbols" class="quick-symbols" dir="ltr">
+              <button type="button" data-sym=" ← " title="←">←</button>
+              <button type="button" data-sym=" + " title="+">+</button>
+              <button type="button" data-sym=" - " title="-">-</button>
+              <button type="button" data-sym=" * " title="*">*</button>
+              <button type="button" data-sym=" / " title="/">/</button>
+              <button type="button" data-sym=" % " title="%">%</button>
+              <button type="button" data-sym=" MOD " title="MOD">MOD</button>
+              <button type="button" data-sym="." title=".">.</button>
+              <button type="button" data-sym="()" title="( )">( )</button>
+              <button type="button" data-sym=", " title=",">,</button>
+              <button type="button" data-sym=" = " title="=">=</button>
+              <button type="button" data-sym=" <> "><span>&lt;</span><span>&gt;</span></button>
+              <button type="button" data-sym=" >= "><span>&gt;</span><span>=</span></button>
+              <button type="button" data-sym=" <= "><span>&lt;</span><span>=</span></button>
+              <button type="button" data-sym=" > ">&gt;</button>
+              <button type="button" data-sym=" < ">&lt;</button>
+              <button type="button" data-sym='""'>" "</button>
+            </div>
+            <div class="inspector-actions">
+              <button type="submit" class="btn btn-primary btn-sm" data-i18n="btnApply">تطبيق</button>
+              <button type="button" id="btn-move-up" class="btn btn-outline btn-sm" title="Move up">↑</button>
+              <button type="button" id="btn-move-down" class="btn btn-outline btn-sm" title="Move down">↓</button>
+              <button type="button" id="btn-delete-node" class="btn btn-danger btn-sm" data-i18n="btnDelete">حذف</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Execution Console & Tabs -->
+        <section class="panel-section runtime-panel">
+          <div class="tabs-header">
+            <button class="tab-btn active" data-tab="console" data-i18n="tabConsole">شاشة التنفيذ</button>
+            <button class="tab-btn" data-tab="vars" data-i18n="tabVars">المتغيرات</button>
+            <button class="tab-btn" data-tab="pseudo" data-i18n="tabPseudo">الخوارزمية</button>
+          </div>
+
+          <!-- Console Tab -->
+          <div id="tab-console" class="tab-pane active">
+            <div id="sim-status-bar" class="sim-status-bar status-idle">
+              <span id="sim-status-text" data-i18n="statusIdle">جاهز للتنفيذ</span>
+              <span id="sim-step-counter"></span>
+            </div>
+
+            <!-- Pedagogical Step-by-Step Explanation Card (Shown ONLY in Step-by-Step mode) -->
+            <div id="step-explain-card" class="step-explain-card hidden">
+              <div class="step-explain-head">
+                <span>💡</span>
+                <span data-i18n="stepExplainTitle">شرح الخطوة الحالية</span>
+              </div>
+              <div id="step-explain-text" class="step-explain-text" data-i18n="stepExplainIdle">
+                اضغط «خطوة بخطوة» (F10) لتتبّع تنفيذ المخطط وشرح كل تعليمة بالتفصيل.
+              </div>
+            </div>
+
+            <div id="console-output" class="console-output" aria-live="polite"></div>
+            <form id="console-input-form" class="console-input-form hidden">
+              <label id="console-prompt-label" for="console-input-box"></label>
+              <div class="console-input-row">
+                <input id="console-input-box" type="text" autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm" data-i18n="btnSendInput">إدخال</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Variables Watch Tab -->
+          <div id="tab-vars" class="tab-pane">
+            <div class="vars-wrap">
+              <table class="vars-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colVar">المتغير</th>
+                    <th data-i18n="colVal">القيمة</th>
+                    <th data-i18n="colType">النوع</th>
+                  </tr>
+                </thead>
+                <tbody id="vars-tbody">
+                  <tr><td colspan="3" class="empty-cell" data-i18n="noVars">لا توجد متغيرات بعد</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Equivalent Algorithm (Pseudo-code) Tab -->
+          <div id="tab-pseudo" class="tab-pane">
+            <div id="pseudo-var-types-box" class="pseudo-var-types hidden">
+              <div class="pseudo-var-types-head" data-i18n="varTypesTitle">أنواع المتغيرات المصرح بها:</div>
+              <div id="pseudo-var-types-list" class="pseudo-var-types-list"></div>
+            </div>
+            <div class="pseudo-toolbar">
+              <button id="btn-copy-pseudo" class="btn btn-xs btn-outline" data-i18n="btnCopy">نسخ الخوارزمية</button>
+            </div>
+            <pre id="pseudo-code" class="pseudo-code"></pre>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Right-Click Context Menu (Authentic LARP + Enhanced) -->
+  <div id="node-context-menu" class="context-menu hidden" role="menu">
+    <button type="button" class="ctx-item" data-ctx="edit">
+      <span class="ctx-label" data-i18n="ctxEdit">تعديل...</span>
+    </button>
+    <button type="button" class="ctx-item" data-ctx="invert">
+      <span class="ctx-label" data-i18n="ctxInvert">عكس الاتجاه (Vrai / Faux)</span>
+    </button>
+    <div class="ctx-submenu-wrap">
+      <button type="button" class="ctx-item ctx-has-sub" data-ctx="convert">
+        <span class="ctx-label" data-i18n="ctxConvert">تحويل إلى</span>
+        <span class="ctx-arrow">▸</span>
+      </button>
+      <div class="ctx-submenu">
+        <button type="button" class="ctx-item" data-convert="input" data-i18n="ctxConvertInput">إدخال (LIRE)</button>
+        <button type="button" class="ctx-item" data-convert="output" data-i18n="ctxConvertOutput">إخراج (ÉCRIRE)</button>
+        <button type="button" class="ctx-item" data-convert="assign" data-i18n="ctxConvertAssign">معالجة (مستطيل)</button>
+        <button type="button" class="ctx-item" data-convert="if" data-i18n="ctxConvertIf">شرط (معيّن)</button>
+        <button type="button" class="ctx-item" data-convert="while" data-i18n="ctxConvertWhile">تكرار (سداسي)</button>
+      </div>
+    </div>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item" data-ctx="cut">
+      <span class="ctx-label" data-i18n="ctxCut">قص</span>
+      <span class="ctx-kbd">Ctrl+X</span>
+    </button>
+    <button type="button" class="ctx-item" data-ctx="copy">
+      <span class="ctx-label" data-i18n="ctxCopy">نسخ</span>
+      <span class="ctx-kbd">Ctrl+C</span>
+    </button>
+    <button type="button" class="ctx-item" data-ctx="paste">
+      <span class="ctx-label" data-i18n="ctxPaste">لصق بعده</span>
+      <span class="ctx-kbd">Ctrl+V</span>
+    </button>
+    <button type="button" class="ctx-item ctx-danger" data-ctx="delete">
+      <span class="ctx-label" data-i18n="ctxDelete">حذف</span>
+      <span class="ctx-kbd">Del</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button type="button" class="ctx-item" data-ctx="breakpoint">
+      <span id="ctx-bp-label" class="ctx-label" data-i18n="ctxBpOn">تفعيل نقطة التوقف</span>
+    </button>
+    <button type="button" class="ctx-item" data-ctx="help">
+      <span class="ctx-label" data-i18n="ctxHelp">مساعدة</span>
+      <span class="ctx-kbd">F1</span>
+    </button>
+  </div>
+
+  <!-- Teacher Mode Modal (Timer Only) -->
+  <div id="teacher-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <div>
+          <h2 data-i18n="teacherModalTitle">وضع الأستاذة — تحديد وقت التمرين</h2>
+          <small data-i18n="teacherModalSub">الأستاذة مصباح زينب — ثانوية الرياضيات الصادق حماني</small>
+        </div>
+        <button id="btn-close-teacher-modal" class="btn-close-x">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="teacher-pin-gate" class="pin-gate hidden">
+          <p data-i18n="pinGateMsg">المؤقّت مقفل برمز الأستاذة. أدخلي الرمز السري للمتابعة:</p>
+          <div class="pin-row">
+            <input id="input-pin-verify" type="password" placeholder="****" />
+            <button id="btn-verify-pin" class="btn btn-primary btn-sm" data-i18n="btnUnlock">فتح</button>
+          </div>
+          <small id="pin-error-msg" class="error-text hidden" data-i18n="pinWrong">الرمز السري غير صحيح</small>
+        </div>
+
+        <div id="teacher-editor-content">
+          <form id="teacher-timer-form" class="teacher-form">
+            <div class="field-group">
+              <label for="ex-minutes-input" data-i18n="lblExMinutes">المدة الزمنية المحددة للتلاميذ (بالدقائق):</label>
+              <input id="ex-minutes-input" type="number" min="1" max="180" value="10" required />
+            </div>
+
+            <div class="field-group">
+              <label for="ex-pin-input" data-i18n="lblExPin">رمز سري للأستاذة (اختياري):</label>
+              <input id="ex-pin-input" type="password" data-i18n-placeholder="phOptionalPin" placeholder="اتركيه فارغاً إذا لا يلزم" />
+            </div>
+
+            <label class="checkbox-inline">
+              <input id="chk-clear-on-launch" type="checkbox" checked />
+              <span data-i18n="chkClearCanvas">بدء بمخطط فارغ للتلميذ</span>
+            </label>
+
+            <div class="teacher-form-actions">
+              <button type="button" id="btn-stop-timer-mode" class="btn btn-outline btn-sm" data-i18n="btnStopTimerMode">إلغاء المؤقّت</button>
+              <button type="submit" class="btn btn-success btn-sm" data-i18n="btnLaunchTimer">بدء الوقت للتلاميذ ⏱</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts in strict dependency order -->
+  <script defer src="js/i18n.js"></script>
+  <script defer src="js/parser.js"></script>
+  <script defer src="js/model.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/simulator.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
